@@ -146,7 +146,7 @@
         <div id="start-screen" class="overlay-screen">
             <h1 style="color: #00ffcc; margin: 0; letter-spacing: 4px; text-shadow: 0 0 20px #00ffcc;">AISERX 4-LANES</h1>
             <p style="color: #8f9cae; font-size: 13px; text-align: center; margin: 15px 30px; line-height: 1.4;">
-                Теперь линий четыре! Включен адаптивный бит-ритм генератор.
+                Включен адаптивный бит-ритм генератор. 
             </p>
             <label class="file-label" id="file-status">
                 Выбрать свой файл 📂
@@ -209,7 +209,7 @@
             const handleMissEvent = (e) => {
                 if (!isPlaying || isPaused) return;
                 if (e.target.classList.contains('note')) return;
-                triggerGameOver("Промах! Нажатие мимо плитки.");
+                triggerGameOver("Промах! Какой же ты криво руки");
             };
             track.addEventListener('touchstart', handleMissEvent, { passive: true });
             track.addEventListener('mousedown', handleMissEvent);
