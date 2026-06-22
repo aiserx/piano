@@ -1,9 +1,9 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>AiserX: 4-Lane Neon Drive (Difficulty Select)</title>
+    <title>AiserX: Rhythm Hero</title>
     <style>
         html, body {
             margin: 0; padding: 0;
@@ -22,7 +22,6 @@
             align-items: center;
             padding: 12px 20px;
             background: #0b0e17;
-            border-bottom: 2px solid #161d30;
             font-weight: bold;
             font-size: 16px;
             flex-shrink: 0;
@@ -32,138 +31,81 @@
         #score-val { color: #00ffcc; text-shadow: 0 0 10px rgba(0,255,204,0.6); }
         #combo-container { color: #ff007f; font-size: 18px; text-shadow: 0 0 10px rgba(255,0,127,0.6); transition: transform 0.1s; }
         
+        #progress-container {
+            width: 100%; height: 4px; background: #161d30; position: relative; z-index: 5; flex-shrink: 0;
+        }
+        #progress-bar {
+            width: 0%; height: 100%; background: linear-gradient(90deg, #ff007f, #00ffcc); box-shadow: 0 0 10px #00ffcc; transition: width 0.2s linear;
+        }
+        #progress-text { font-size: 11px; color: #8f9cae; font-weight: normal; margin-left: 8px; }
+
         .pause-btn {
-            background: #161d30;
-            border: 1px solid #00ffcc;
-            color: #00ffcc;
-            border-radius: 8px;
-            padding: 6px 14px;
-            font-size: 14px;
-            cursor: pointer;
-            font-weight: bold;
+            background: #161d30; border: 1px solid #00ffcc; color: #00ffcc; border-radius: 8px; padding: 6px 14px; font-size: 14px; cursor: pointer; font-weight: bold;
         }
 
         #game-space {
-            flex: 1;
-            position: relative;
-            background: #05070b;
-            display: flex;
-            overflow: hidden;
-            transition: box-shadow 0.1s;
+            flex: 1; position: relative; background: #05070b; display: flex; overflow: hidden; transition: box-shadow 0.1s;
         }
+        #game-space.combo-glow { box-shadow: inset 0 0 40px rgba(0, 255, 204, 0.15); }
 
-        #game-space.combo-glow {
-            box-shadow: inset 0 0 40px rgba(0, 255, 204, 0.15);
-        }
+        #fx-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 
-        #fx-canvas {
-            position: absolute;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            pointer-events: none;
-            z-index: 3;
-        }
-
-        .track {
-            flex: 1;
-            position: relative;
-            border-right: 1px solid rgba(255, 255, 255, 0.02);
-            height: 100%;
-            box-sizing: border-box;
-        }
+        .track { flex: 1; position: relative; border-right: 1px solid rgba(255, 255, 255, 0.02); height: 100%; box-sizing: border-box; }
         .track:last-child { border-right: none; }
-        
-        .track.hit-flash {
-            background: linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0%, rgba(0,0,0,0) 70%);
-        }
+        .track.hit-flash { background: linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0%, rgba(0,0,0,0) 70%); }
 
         .note {
-            position: absolute;
-            left: 10%; width: 80%;
-            border-radius: 6px;
-            cursor: pointer;
-            z-index: 2;
-            box-sizing: border-box;
-            border: 1px solid rgba(255,255,255,0.3);
-            /* Высота плитки управляется через JS динамически в зависимости от режима */
+            position: absolute; left: 10%; width: 80%; border-radius: 6px; cursor: pointer; z-index: 2; box-sizing: border-box; border: 1px solid rgba(255,255,255,0.3);
         }
-
         .note-0 { background: linear-gradient(135deg, #ff007f, #ff409f); box-shadow: 0 0 20px #ff007f, inset 0 0 8px #fff; }
         .note-1 { background: linear-gradient(135deg, #00ffcc, #33ffdd); box-shadow: 0 0 20px #00ffcc, inset 0 0 8px #fff; }
         .note-2 { background: linear-gradient(135deg, #ffcc00, #ffdd33); box-shadow: 0 0 20px #ffcc00, inset 0 0 8px #fff; }
         .note-3 { background: linear-gradient(135deg, #9933ff, #b366ff); box-shadow: 0 0 20px #9933ff, inset 0 0 8px #fff; }
 
-        .overlay-screen {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: #05070b;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 10;
+        #accuracy-popup {
+            position: absolute; top: 30%; left: 50%; transform: translate(-50%, -50%) scale(0.5);
+            font-size: 28px; font-weight: bold; pointer-events: none; z-index: 4; opacity: 0;
+            transition: all 0.1s ease-out; text-shadow: 0 0 15px rgba(255,255,255,0.5);
         }
 
-        /* Выбор сложности */
-        .diff-container {
-            display: flex;
-            gap: 15px;
-            margin: 15px 0;
+        .overlay-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #05070b; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10;
         }
+
+        .diff-container { display: flex; gap: 15px; margin: 15px 0; }
         .diff-btn {
-            padding: 10px 25px;
-            border-radius: 20px;
-            font-weight: bold;
-            font-size: 14px;
-            cursor: pointer;
-            border: 2px solid transparent;
-            transition: all 0.2s;
-            background: #161d30;
-            color: #8f9cae;
+            padding: 10px 25px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; background: #161d30; color: #8f9cae;
         }
-        .diff-btn#btn-easy.active {
-            background: rgba(0, 255, 204, 0.2);
-            border-color: #00ffcc;
-            color: #00ffcc;
-            box-shadow: 0 0 15px rgba(0, 255, 204, 0.3);
-        }
-        .diff-btn#btn-hard.active {
-            background: rgba(255, 0, 127, 0.2);
-            border-color: #ff007f;
-            color: #ff007f;
-            box-shadow: 0 0 15px rgba(255, 0, 127, 0.3);
-        }
+        .diff-btn#btn-easy.active { background: rgba(0, 255, 204, 0.2); border-color: #00ffcc; color: #00ffcc; box-shadow: 0 0 15px rgba(0, 255, 204, 0.3); }
+        .diff-btn#btn-hard.active { background: rgba(255, 0, 127, 0.2); border-color: #ff007f; color: #ff007f; box-shadow: 0 0 15px rgba(255, 0, 127, 0.3); }
         
         .start-btn {
-            margin-top: 10px;
-            padding: 14px 35px;
-            background: #00ffcc;
-            color: black;
-            border: none;
-            border-radius: 30px;
-            font-weight: bold;
-            font-size: 16px;
-            letter-spacing: 1px;
-            box-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
-            cursor: pointer;
-            width: 220px;
-            text-align: center;
+            margin-top: 10px; padding: 14px 35px; background: #00ffcc; color: black; border: none; border-radius: 30px; font-weight: bold; font-size: 16px; letter-spacing: 1px; box-shadow: 0 0 20px rgba(0, 255, 204, 0.4); cursor: pointer; width: 220px; text-align: center;
         }
-        
         .secondary-btn { background: #0b0e17; color: #8f9cae; border: 1px solid #161d30; box-shadow: none; }
         .file-label { background: #161d30; border: 1px dashed #00ffcc; padding: 14px 24px; border-radius: 8px; cursor: pointer; font-size: 14px; color: #00ffcc; margin-top: 10px; text-align: center; width: 180px; }
+        
+        #error-log { color: #ff0055; font-size: 12px; margin-top: 8px; text-align: center; max-width: 80%; display: none; }
     </style>
 </head>
 <body>
 
     <div id="ui-top">
-        <div>Score: <span id="score-val">0</span></div>
+        <div style="display: flex; align-items: center;">
+            <div>Score: <span id="score-val">0</span></div>
+            <div id="progress-text">0%</div>
+        </div>
         <div id="combo-container"><span id="combo-val">0</span>x 🔥</div>
         <button class="pause-btn" onclick="togglePause(event)">ПАУЗА ⏸️</button>
     </div>
 
+    <div id="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
     <div id="game-space">
         <canvas id="fx-canvas"></canvas>
+        <div id="accuracy-popup">PERFECT</div>
 
         <div class="track" id="track-0"></div>
         <div class="track" id="track-1"></div>
@@ -171,9 +113,10 @@
         <div class="track" id="track-3"></div>
 
         <div id="start-screen" class="overlay-screen">
-            <h1 style="color: #00ffcc; margin: 0; letter-spacing: 4px; text-shadow: 0 0 20px #00ffcc;">AISERX PIANO</h1>
+            <h1 style="color: #00ffcc; margin: 0; letter-spacing: 4px; text-shadow: 0 0 20px #00ffcc;">AISERX RHYTHM</h1>
             <p style="color: #8f9cae; font-size: 13px; text-align: center; margin: 10px 30px 5px 30px; line-height: 1.4;">
-                Выбери режим игры. В Легком режиме плитки крупнее, а скорость комфортнее!
+                Загружен трек: <b id="current-track-title" style="color: #00ffcc;">По умолчанию (Phonk Beat) 🔊</b><br>
+                Нажимай точно в центр, чтобы держать комбо-эффект!
             </p>
 
             <div class="diff-container">
@@ -182,10 +125,11 @@
             </div>
             
             <label class="file-label" id="file-status">
-                Выбрать свой файл 📂
+                Свой MP3 файл 📂
                 <input type="file" id="audio-file" accept="audio/*" style="display: none;" onchange="handleFileSelect(event)">
             </label>
             <button class="start-btn" id="launch-btn" onclick="startGame(event)">ПОГНАЛИ 🎧</button>
+            <div id="error-log"></div>
         </div>
 
         <div id="pause-screen" class="overlay-screen" style="display: none; background: rgba(5, 7, 11, 0.95);">
@@ -199,11 +143,11 @@
             <p id="fail-reason" style="font-size: 14px; color: #8f9cae; margin-top: 10px;">Причина...</p>
             <p style="font-size: 18px; margin: 15px 0;">Счёт: <span id="final-score" style="color:#00ffcc; font-weight:bold;">0</span></p>
             <button class="start-btn" onclick="resetGame(event)">ПОВТОРИТЬ 🔁</button>
-            <button class="start-btn secondary-btn" onclick="goToMainMenu(event)">СМЕНИТЬ ПЕСНЮ 🎵</button>
+            <button class="start-btn secondary-btn" onclick="goToMainMenu(event)">В МЕНЮ 🎵</button>
         </div>
 
         <div id="win-screen" class="overlay-screen" style="display: none;">
-            <h1 style="color: #00ffcc; margin: 0; text-shadow: 0 0 15px #00ffcc;">🎉 ПРОЙДЕНО! 🎉</h1>
+            <h1 style="color: #00ffcc; margin: 0; text-shadow: 0 0 15px #00ffcc;">🎉 ТРЕК ПРОЙДЕН! 🎉</h1>
             <p style="font-size: 22px; margin: 15px 0;">Счёт: <span id="win-score" style="color:#ff007f; font-weight:bold;">0</span></p>
             <button class="start-btn" onclick="resetGame(event)">ЕЩЕ РАЗ 🎶</button>
         </div>
@@ -218,24 +162,27 @@
         const comboContainer = document.getElementById('combo-container');
         const canvas = document.getElementById('fx-canvas');
         const ctx = canvas.getContext('2d');
+        const accuracyPopup = document.getElementById('accuracy-popup');
+        const errorLog = document.getElementById('error-log');
+
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
 
         let score = 0; let combo = 0;
         let isPlaying = false; let isPaused = false;
         let animationFrameId = null;
         
-        // Переменные настроек сложности
         let currentDifficulty = 'easy'; 
-        let currentNoteHeight = 85; // Высота плитки для изи-режима
-        let noteSpeed = 3.2; 
-        let baseSpeed = 3.2;
-        let accelerationRate = 0.005; // Насколько быстро игра ускоряется
+        let currentNoteHeight = 85; 
+        let noteSpeed = 3.2; let baseSpeed = 3.2; let accelerationRate = 0.005; 
         
-        let lastSpawnTime = 0;
-        let currentSpawnDelay = 750; 
+        let lastSpawnTime = 0; let currentSpawnDelay = 750; 
         let notesData = []; let idCounter = 0;
         let particles = []; let shockwaves = [];
 
-        const defaultTrack = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
+        // Стабильный, всегда открытый публичный тестовый трек
+        const defaultTrack = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"; 
+        let currentAudioSource = defaultTrack;
         let bgMusic = null;
 
         const colors = ['#ff007f', '#00ffcc', '#ffcc00', '#9933ff'];
@@ -246,7 +193,7 @@
             const handleMissEvent = (e) => {
                 if (!isPlaying || isPaused) return;
                 if (e.target.classList.contains('note')) return;
-                triggerGameOver("Промах! Какой ты криворукий.");
+                triggerGameOver("Промах! Нажатие мимо плитки.");
             };
             track.addEventListener('touchstart', handleMissEvent, { passive: true });
             track.addEventListener('mousedown', handleMissEvent);
@@ -256,43 +203,34 @@
             currentDifficulty = mode;
             document.getElementById('btn-easy').classList.remove('active');
             document.getElementById('btn-hard').classList.remove('active');
-            
-            if (mode === 'easy') {
-                document.getElementById('btn-easy').classList.add('active');
-            } else {
-                document.getElementById('btn-hard').classList.add('active');
-            }
+            if (mode === 'easy') document.getElementById('btn-easy').classList.add('active');
+            else document.getElementById('btn-hard').classList.add('active');
         }
 
-        // Применяем параметры выбранной сложности перед стартом
         function applyDifficultySettings() {
             if (currentDifficulty === 'easy') {
-                currentNoteHeight = 85;     // Крупные, жирные плитки
-                baseSpeed = 3.2;            // Спокойная стартовая скорость
-                accelerationRate = 0.004;   // Медленный разгон
-                currentSpawnDelay = 800;    // Большие паузы между нотами
+                currentNoteHeight = 85; baseSpeed = 3.2; accelerationRate = 0.003; currentSpawnDelay = 800;    
             } else {
-                currentNoteHeight = 45;     // Тонкие хардкорные плитки
-                baseSpeed = 4.5;            // Сразу быстро
-                accelerationRate = 0.012;   // Резкий разгон
-                currentSpawnDelay = 600;
+                currentNoteHeight = 45; baseSpeed = 4.8; accelerationRate = 0.010; currentSpawnDelay = 550;
             }
             noteSpeed = baseSpeed;
         }
 
         function resizeCanvas() {
-            canvas.width = gameSpace.clientWidth;
-            canvas.height = gameSpace.clientHeight;
+            canvas.width = gameSpace.clientWidth; canvas.height = gameSpace.clientHeight;
         }
         window.addEventListener('resize', resizeCanvas);
 
         function initAudio(sourceUrl) {
             if (bgMusic) { bgMusic.pause(); bgMusic.onended = null; bgMusic = null; }
-            bgMusic = new Audio(sourceUrl);
+            
+            bgMusic = new Audio();
+            bgMusic.src = sourceUrl;
             bgMusic.preload = "auto";
             bgMusic.onended = function() { triggerWin(); };
         }
-        initAudio(defaultTrack);
+        
+        initAudio(currentAudioSource);
 
         function handleFileSelect(event) {
             const file = event.target.files[0];
@@ -300,38 +238,66 @@
             document.getElementById('file-status').innerText = "Загрузка... ⏳";
             const reader = new FileReader();
             reader.onload = function(e) {
-                initAudio(e.target.result);
+                currentAudioSource = e.target.result; 
+                initAudio(currentAudioSource);
                 document.getElementById('file-status').innerText = `🎵 ${file.name.substring(0, 10)}...`;
+                document.getElementById('current-track-title').innerText = file.name;
             };
             reader.readAsDataURL(file);
+        }
+
+        function updateProgressBar() {
+            if (bgMusic && bgMusic.duration && !isNaN(bgMusic.duration)) {
+                let current = bgMusic.currentTime;
+                let total = bgMusic.duration;
+                let percentage = (current / total) * 100;
+                progressBar.style.width = percentage + '%';
+                progressText.innerText = Math.floor(percentage) + '%';
+            } else if (isPlaying) {
+                progressText.innerText = "PLAYING";
+                progressBar.style.width = '100%';
+                progressBar.style.transition = 'width 160s linear';
+            }
+        }
+
+        function showAccuracy(text, color) {
+            accuracyPopup.innerText = text;
+            accuracyPopup.style.color = color;
+            accuracyPopup.style.opacity = '1';
+            accuracyPopup.style.transform = 'translate(-50%, -50%) scale(1.1)';
+            
+            setTimeout(() => {
+                accuracyPopup.style.opacity = '0';
+                accuracyPopup.style.transform = 'translate(-50%, -50%) scale(0.7)';
+            }, 350);
         }
 
         function startGame(e) {
             if (e) { e.stopPropagation(); e.preventDefault(); }
             document.getElementById('start-screen').style.display = 'none';
-            resizeCanvas();
-            clearAllNotes();
+            resizeCanvas(); clearAllNotes(); applyDifficultySettings();
+            particles = []; shockwaves = []; score = 0; combo = 0; patternIndex = 0; updateUI();
             
-            applyDifficultySettings();
-            
-            particles = []; shockwaves = [];
-            score = 0; combo = 0; patternIndex = 0; updateUI();
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%'; 
+            progressText.innerText = '0%';
 
-            if (!bgMusic) initAudio(defaultTrack);
-            bgMusic.currentTime = 0;
-            bgMusic.play().then(() => {
-                isPlaying = true; isPaused = false; lastSpawnTime = Date.now();
-                cancelAnimationFrame(animationFrameId);
-                animationFrameId = requestAnimationFrame(gameTick);
-            }).catch(() => {
-                isPlaying = true; isPaused = false; lastSpawnTime = Date.now();
-                cancelAnimationFrame(animationFrameId); animationFrameId = requestAnimationFrame(gameTick);
-            });
+            isPlaying = true; isPaused = false; lastSpawnTime = Date.now();
+            cancelAnimationFrame(animationFrameId);
+            animationFrameId = requestAnimationFrame(gameTick);
+
+            if (bgMusic) {
+                bgMusic.currentTime = 0;
+                bgMusic.play().then(() => {
+                    progressBar.style.transition = 'width 0.2s linear';
+                }).catch(err => {
+                    updateProgressBar();
+                });
+            }
         }
 
         function spawnNote() {
             if (!isPlaying || isPaused) return;
-
             let trackIndex = Math.floor(Math.random() * 4);
             let noteId = idCounter++;
             
@@ -342,7 +308,8 @@
             
             const hitHandler = (ev) => {
                 ev.stopPropagation(); ev.preventDefault();
-                hitTile(noteId, trackIndex);
+                let clickY = ev.clientY || (ev.touches && ev.touches[0] ? ev.touches[0].clientY : 0);
+                hitTile(noteId, trackIndex, clickY);
             };
             noteEl.ontouchstart = hitHandler;
             noteEl.onmousedown = hitHandler;
@@ -359,34 +326,27 @@
             for (let i = 0; i < 12; i++) {
                 particles.push({
                     x: x, y: y,
-                    vx: (Math.random() - 0.5) * 10,
-                    vy: (Math.random() - 0.5) * 10 - 2,
-                    radius: Math.random() * 2.5 + 1.5,
-                    color: color, alpha: 1,
-                    decay: Math.random() * 0.04 + 0.03
+                    vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10 - 2,
+                    radius: Math.random() * 2.5 + 1.5, color: color, alpha: 1, decay: Math.random() * 0.04 + 0.03
                 });
             }
         }
 
         function updateFX() {
             for (let i = shockwaves.length - 1; i >= 0; i--) {
-                let s = shockwaves[i];
-                s.radius += 4; s.alpha -= 0.05;
+                let s = shockwaves[i]; s.radius += 4; s.alpha -= 0.05;
                 if (s.alpha <= 0) { shockwaves.splice(i, 1); } 
                 else {
                     ctx.save(); ctx.globalAlpha = s.alpha; ctx.strokeStyle = s.color; ctx.lineWidth = 3;
                     ctx.beginPath(); ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
                 }
             }
-
             for (let i = particles.length - 1; i >= 0; i--) {
-                let p = particles[i];
-                p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
+                let p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= p.decay;
                 if (p.alpha <= 0) { particles.splice(i, 1); } 
                 else {
                     ctx.save(); ctx.globalAlpha = p.alpha; ctx.shadowBlur = 8; ctx.shadowColor = p.color;
-                    ctx.fillStyle = p.color;
-                    ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                    ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
                 }
             }
         }
@@ -396,35 +356,28 @@
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             if (!isPaused) {
+                updateProgressBar();
                 let currentTime = Date.now();
                 if (currentTime - lastSpawnTime > currentSpawnDelay) {
-                    spawnNote();
-                    lastSpawnTime = currentTime;
-                    
+                    spawnNote(); lastSpawnTime = currentTime;
                     patternIndex = (patternIndex + 1) % rhythmPatterns.length;
-                    
-                    // Расчет темпа с поправкой на сложность
                     let factorModifier = currentDifficulty === 'easy' ? 0.0001 : 0.0002;
                     let speedFactor = Math.max(currentDifficulty === 'easy' ? 0.6 : 0.5, 1 - (score * factorModifier));
                     currentSpawnDelay = rhythmPatterns[patternIndex] * speedFactor;
-                    
                     noteSpeed += accelerationRate;
                 }
 
                 const spaceHeight = gameSpace.clientHeight;
                 for (let i = notesData.length - 1; i >= 0; i--) {
-                    let note = notesData[i];
-                    note.y += noteSpeed;
-                    note.element.style.top = note.y + 'px';
+                    let note = notesData[i]; note.y += noteSpeed; note.element.style.top = note.y + 'px';
                     if (note.y > spaceHeight) { triggerGameOver("Вы пропустили плитку!"); return; }
                 }
             }
-
             updateFX();
             animationFrameId = requestAnimationFrame(gameTick);
         }
 
-        function hitTile(id, trackIndex) {
+        function hitTile(id, trackIndex, absoluteClickY) {
             if (!isPlaying || isPaused) return;
 
             for (let i = 0; i < notesData.length; i++) {
@@ -432,20 +385,32 @@
                     let note = notesData[i];
                     let trackRect = tracks[trackIndex].getBoundingClientRect();
                     let spaceRect = gameSpace.getBoundingClientRect();
-                    let clickX = trackRect.left - spaceRect.left + (trackRect.width / 2);
-                    let clickY = note.y + (currentNoteHeight / 2);
+                    
+                    let visualX = trackRect.left - spaceRect.left + (trackRect.width / 2);
+                    let visualY = note.y + (currentNoteHeight / 2);
 
-                    createExplosion(clickX, clickY, colors[trackIndex]);
-                    createShockwave(clickX, clickY, colors[trackIndex]);
+                    let noteCenterWorldY = trackRect.top + note.y + (currentNoteHeight / 2);
+                    let distanceFromCenter = Math.abs(absoluteClickY - noteCenterWorldY);
 
+                    let perfectThreshold = currentDifficulty === 'easy' ? 24 : 14;
+
+                    createExplosion(visualX, visualY, colors[trackIndex]);
+                    createShockwave(visualX, visualY, colors[trackIndex]);
                     tracks[trackIndex].classList.add('hit-flash');
                     setTimeout(() => tracks[trackIndex].classList.remove('hit-flash'), 120);
 
-                    score += 10 + Math.floor(combo / 5);
-                    combo++;
-                    
-                    comboContainer.style.transform = "scale(1.2) rotate(3deg)";
-                    setTimeout(() => comboContainer.style.transform = "scale(1)", 80);
+                    if (distanceFromCenter <= perfectThreshold) {
+                        score += 15 + Math.floor(combo / 5);
+                        combo++;
+                        showAccuracy("PERFECT! 🔥", "#00ffcc");
+                        comboContainer.style.transform = "scale(1.25) rotate(4deg)";
+                        setTimeout(() => comboContainer.style.transform = "scale(1)", 80);
+                    } else {
+                        score += 5;
+                        combo = 0; 
+                        showAccuracy("В КРАЙ! ⚠️", "#ffcc00");
+                        gameSpace.classList.remove('combo-glow');
+                    }
 
                     if (combo >= 10) { gameSpace.classList.add('combo-glow'); }
 
@@ -462,8 +427,7 @@
                 isPaused = true; if (bgMusic) bgMusic.pause();
                 document.getElementById('pause-screen').style.display = 'flex';
             } else {
-                isPaused = false;
-                document.getElementById('pause-screen').style.display = 'none';
+                isPaused = false; document.getElementById('pause-screen').style.display = 'none';
                 if (bgMusic) bgMusic.play().catch(err => console.log(err));
                 lastSpawnTime = Date.now();
             }
@@ -472,18 +436,20 @@
         function goToMainMenu(e) {
             if (e) { e.stopPropagation(); e.preventDefault(); }
             isPlaying = false; isPaused = false; cancelAnimationFrame(animationFrameId);
-            initAudio(defaultTrack);
-            document.getElementById('audio-file').value = "";
-            document.getElementById('file-status').innerText = "Выбрать свой файл 📂";
+            
+            initAudio(currentAudioSource);
+            
+            errorLog.style.display = 'none';
             clearAllNotes(); particles = []; shockwaves = [];
             gameSpace.classList.remove('combo-glow');
             
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%'; progressText.innerText = '0%';
+
             document.getElementById('pause-screen').style.display = 'none';
             document.getElementById('game-over-screen').style.display = 'none';
             document.getElementById('win-screen').style.display = 'none';
             document.getElementById('start-screen').style.display = 'flex';
-            
-            // Сбрасываем плашку на изи по дефолту в меню
             setDifficulty(currentDifficulty);
         }
 
@@ -504,6 +470,8 @@
         function triggerWin() {
             isPlaying = false; cancelAnimationFrame(animationFrameId); clearAllNotes();
             gameSpace.classList.remove('combo-glow');
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '100%'; progressText.innerText = '100%';
             document.getElementById('win-score').innerText = score;
             document.getElementById('win-screen').style.display = 'flex';
         }
@@ -516,8 +484,10 @@
         function resetGame(e) {
             if (e) { e.stopPropagation(); e.preventDefault(); }
             clearAllNotes(); particles = []; shockwaves = [];
-            score = 0; combo = 0; patternIndex = 0; updateUI();
-            applyDifficultySettings();
+            score = 0; combo = 0; patternIndex = 0; updateUI(); applyDifficultySettings();
+            
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%'; progressText.innerText = '0%';
             
             gameSpace.classList.remove('combo-glow');
             document.getElementById('game-over-screen').style.display = 'none';
@@ -527,6 +497,7 @@
             if (bgMusic) {
                 bgMusic.currentTime = 0;
                 bgMusic.play().then(() => {
+                    progressBar.style.transition = 'width 0.2s linear';
                     cancelAnimationFrame(animationFrameId); animationFrameId = requestAnimationFrame(gameTick);
                 }).catch(() => {
                     cancelAnimationFrame(animationFrameId); animationFrameId = requestAnimationFrame(gameTick);
